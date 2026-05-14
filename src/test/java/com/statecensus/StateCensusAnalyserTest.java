@@ -90,4 +90,14 @@ public class StateCensusAnalyserTest {
             Assert.assertEquals(StateCensusAnalyserException.ExceptionType.INCORRECT_TYPE, e.type);
         }
     }
+
+    @Test
+    public void givenIndianStateCodeCSVFile_WhenWrongDelimiter_ShouldThrowException() {
+        try {
+            StateCensusAnalyser analyser = new StateCensusAnalyser();
+            analyser.loadStateCodeData("src/test/resources/IndiaStateCodeWrongDelimiter.csv");
+        } catch (StateCensusAnalyserException e) {
+            Assert.assertEquals(StateCensusAnalyserException.ExceptionType.INCORRECT_DELIMITER, e.type);
+        }
+    }
 }
