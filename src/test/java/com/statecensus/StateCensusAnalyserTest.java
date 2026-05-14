@@ -37,4 +37,14 @@ public class StateCensusAnalyserTest {
             Assert.assertEquals(StateCensusAnalyserException.ExceptionType.INCORRECT_TYPE, e.type);
         }
     }
+
+    @Test
+    public void givenIndianCensusCSVFile_WhenWrongDelimiter_ShouldThrowException() {
+        try {
+            StateCensusAnalyser analyser = new StateCensusAnalyser();
+            analyser.loadStateCensusData("src/test/resources/IndiaStateCensusDataWrongDelimiter.csv");
+        } catch (StateCensusAnalyserException e) {
+            Assert.assertEquals(StateCensusAnalyserException.ExceptionType.INCORRECT_DELIMITER, e.type);
+        }
+    }
 }
