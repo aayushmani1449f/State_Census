@@ -1,8 +1,5 @@
 package com.statecensus;
 
-import com.opencsv.bean.CsvToBean;
-import com.opencsv.bean.CsvToBeanBuilder;
-
 import java.io.BufferedReader;
 import java.io.IOException;
 import java.nio.file.Files;
@@ -12,41 +9,14 @@ import java.util.Iterator;
 public class StateCensusAnalyser {
 
     public int loadStateCensusData(String csvFilePath) throws StateCensusAnalyserException {
-        if (!csvFilePath.endsWith(".csv")) {
-            throw new StateCensusAnalyserException("Incorrect file type", StateCensusAnalyserException.ExceptionType.INCORRECT_TYPE);
-        }
-
-        try (BufferedReader reader = Files.newBufferedReader(Paths.get(csvFilePath))) {
-            reader.mark(1000);
-            String header = reader.readLine();
-            if (header != null) {
-                if (!header.contains(",")) {
-                    throw new StateCensusAnalyserException("Incorrect delimiter", StateCensusAnalyserException.ExceptionType.INCORRECT_DELIMITER);
-                }
-                if (!header.equals("State,Population,AreaInSqKm,DensityPerSqKm")) {
-                    throw new StateCensusAnalyserException("Incorrect header", StateCensusAnalyserException.ExceptionType.INCORRECT_HEADER);
-                }
-            }
-            reader.reset();
-
-            CsvToBeanBuilder<CSVStateCensus> csvToBeanBuilder = new CsvToBeanBuilder<>(reader);
-            csvToBeanBuilder.withType(CSVStateCensus.class);
-            csvToBeanBuilder.withIgnoreLeadingWhiteSpace(true);
-            CsvToBean<CSVStateCensus> csvToBean = csvToBeanBuilder.build();
-            Iterator<CSVStateCensus> censusCSVIterator = csvToBean.iterator();
-
-            int numOfEntries = 0;
-            while (censusCSVIterator.hasNext()) {
-                numOfEntries++;
-                censusCSVIterator.next();
-            }
-            return numOfEntries;
-        } catch (IOException e) {
-            throw new StateCensusAnalyserException(e.getMessage(), StateCensusAnalyserException.ExceptionType.FILE_NOT_FOUND);
-        }
+        return loadCSVData(csvFilePath, CSVStateCensus.class, "State,Population,AreaInSqKm,DensityPerSqKm");
     }
 
     public int loadStateCodeData(String csvFilePath) throws StateCensusAnalyserException {
+        return loadCSVData(csvFilePath, CSVStates.class, "SrNo,State Name,TIN,StateCode");
+    }
+
+    private <E> int loadCSVData(String csvFilePath, Class<E> csvClass, String expectedHeader) throws StateCensusAnalyserException {
         if (!csvFilePath.endsWith(".csv")) {
             throw new StateCensusAnalyserException("Incorrect file type", StateCensusAnalyserException.ExceptionType.INCORRECT_TYPE);
         }
@@ -58,26 +28,28 @@ public class StateCensusAnalyser {
                 if (!header.contains(",")) {
                     throw new StateCensusAnalyserException("Incorrect delimiter", StateCensusAnalyserException.ExceptionType.INCORRECT_DELIMITER);
                 }
-                if (!header.equals("SrNo,State Name,TIN,StateCode")) {
+                if (!header.equals(expectedHeader)) {
                     throw new StateCensusAnalyserException("Incorrect header", StateCensusAnalyserException.ExceptionType.INCORRECT_HEADER);
                 }
             }
             reader.reset();
 
-            CsvToBeanBuilder<CSVStates> csvToBeanBuilder = new CsvToBeanBuilder<>(reader);
-            csvToBeanBuilder.withType(CSVStates.class);
-            csvToBeanBuilder.withIgnoreLeadingWhiteSpace(true);
-            CsvToBean<CSVStates> csvToBean = csvToBeanBuilder.build();
-            Iterator<CSVStates> stateCodeIterator = csvToBean.iterator();
+            ICSVBuilder csvBuilder = CSVBuilderFactory.createCSVBuilder();
+            Iterator<E> csvIterator = csvBuilder.getCSVFileIterator(reader, csvClass);
 
             int numOfEntries = 0;
-            while (stateCodeIterator.hasNext()) {
+            while (csvIterator.hasNext()) {
                 numOfEntries++;
-                stateCodeIterator.next();
+                csvIterator.next();
             }
             return numOfEntries;
         } catch (IOException e) {
             throw new StateCensusAnalyserException(e.getMessage(), StateCensusAnalyserException.ExceptionType.FILE_NOT_FOUND);
+        } catch (RuntimeException e) {
+            if (e.getMessage() != null && e.getMessage().contains("Error capturing CSV header")) {
+                throw new StateCensusAnalyserException(e.getMessage(), StateCensusAnalyserException.ExceptionType.INCORRECT_HEADER);
+            }
+            throw new StateCensusAnalyserException(e.getMessage(), StateCensusAnalyserException.ExceptionType.INCORRECT_DELIMITER);
         }
     }
 }
