@@ -100,4 +100,14 @@ public class StateCensusAnalyserTest {
             Assert.assertEquals(StateCensusAnalyserException.ExceptionType.INCORRECT_DELIMITER, e.type);
         }
     }
+
+    @Test
+    public void givenIndianStateCodeCSVFile_WhenWrongHeader_ShouldThrowException() {
+        try {
+            StateCensusAnalyser analyser = new StateCensusAnalyser();
+            analyser.loadStateCodeData("src/test/resources/IndiaStateCodeWrongHeader.csv");
+        } catch (StateCensusAnalyserException e) {
+            Assert.assertEquals(StateCensusAnalyserException.ExceptionType.INCORRECT_HEADER, e.type);
+        }
+    }
 }
