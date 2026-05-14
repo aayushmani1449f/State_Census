@@ -57,4 +57,17 @@ public class StateCensusAnalyserTest {
             Assert.assertEquals(StateCensusAnalyserException.ExceptionType.INCORRECT_HEADER, e.type);
         }
     }
+
+    private static final String STATE_CODE_CSV_FILE_PATH = "src/test/resources/IndiaStateCode.csv";
+
+    @Test
+    public void givenIndianStateCodeCSVFile_WhenCorrect_ShouldReturnExactCount() {
+        try {
+            StateCensusAnalyser analyser = new StateCensusAnalyser();
+            int numOfRecords = analyser.loadStateCodeData(STATE_CODE_CSV_FILE_PATH);
+            Assert.assertEquals(3, numOfRecords);
+        } catch (StateCensusAnalyserException e) {
+            e.printStackTrace();
+        }
+    }
 }
